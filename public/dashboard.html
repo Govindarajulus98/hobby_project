@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Dashboard</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI', sans-serif;
+}
+
+/* BACKGROUND */
+body{
+background:linear-gradient(135deg,#667eea,#764ba2);
+color:white;
+padding:30px;
+transition:0.3s;
+}
+
+/* DARK MODE */
+body.dark{
+background:#1e272e;
+}
+
+/* TOGGLE */
+.toggle{
+position:fixed;
+top:20px;
+right:20px;
+cursor:pointer;
+font-size:20px;
+}
+
+/* CARD */
+.box{
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(15px);
+padding:20px;
+border-radius:15px;
+box-shadow:0 10px 30px rgba(0,0,0,0.3);
+}
+
+/* TITLE */
+h2{
+text-align:center;
+margin-bottom:20px;
+}
+
+/* TABLE */
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th{
+background:rgba(0,0,0,0.3);
+padding:12px;
+}
+
+td{
+padding:10px;
+text-align:center;
+border-bottom:1px solid rgba(255,255,255,0.2);
+}
+
+/* BUTTONS */
+button{
+padding:6px 10px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+margin:2px;
+color:white;
+}
+
+.approve{background:#2ecc71;}
+.reject{background:#e74c3c;}
+.generate{background:#3498db;}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* STATUS COLORS */
+.approved{color:#2ecc71;}
+.rejected{color:#e74c3c;}
+.pending{color:orange;}
+</style>
+
+</head>
+
+<body>
+
+<div class="toggle" onclick="toggleMode()">🌙</div>
+
+<div class="box">
+
+<h2>📊 Admin Dashboard</h2>
+
+<table>
+<thead>
+<tr>
+<th>Dept</th>
+<th>Type</th>
+<th>Description</th>
+<th>Status</th>
+<th>Action</th>
+<th>Letter</th>
+</tr>
+</thead>
+
+<tbody id="data"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+/* APPLY DARK MODE */
+if(localStorage.getItem("theme")==="dark"){
+document.body.classList.add("dark");
+}
+
+/* TOGGLE */
+function toggleMode(){
+document.body.classList.toggle("dark");
+
+if(document.body.classList.contains("dark")){
+localStorage.setItem("theme","dark");
+}else{
+localStorage.setItem("theme","light");
+}
+}
+
+/* LOAD DATA */
+async function load(){
+
+const res = await fetch("/api/requests");
+const data = await res.json();
+
+console.log("DATA:", data); // DEBUG
+
+let rows="";
+
+data.forEach(r=>{
+
+// STATUS COLOR
+let statusClass = "";
+if(r.status==="Approved") statusClass="approved";
+else if(r.status==="Rejected") statusClass="rejected";
+else statusClass="pending";
+
+rows += `
+<tr>
+<td>${r.department}</td>
+<td>${r.requestType}</td>
+<td>${r.description}</td>
+<td class="${statusClass}">${r.status}</td>
+
+<td>
+${r.status==="Pending" ? `
+<button class="approve" onclick="update('${r._id}','Approved')">Approve</button>
+<button class="reject" onclick="update('${r._id}','Rejected')">Reject</button>
+` : "✔ Done"}
+</td>
+
+<td>
+<button class="generate" onclick="generate('${r.department}','${r.requestType}','${r.description}')">Generate</button>
+</td>
+
+</tr>
+`;
+
+});
+
+document.getElementById("data").innerHTML = rows;
+}
+
+/* UPDATE STATUS */
+async function update(id, status){
+
+try{
+
+console.log("Updating:", id, status); // 🔥 debug
+
+const res = await fetch("/api/update/" + id, {
+method: "PUT",
+headers: {
+"Content-Type": "application/json"
+},
+body: JSON.stringify({ status: status })
+});
+
+const msg = await res.text();
+console.log("Server response:", msg);
+
+// Reload table after update
+load();
+
+}catch(err){
+
+console.log("Error:", err);
+alert("Failed to update status");
+
+}
+
+}
+
+
+/* GENERATE LETTER */
+function generate(dep,type,desc){
+
+const letter = `
+Date: ${new Date().toLocaleDateString()}
+
+To,
+The Principal,
+Your College Name
+
+Subject: Request for ${type}
+
+Respected Sir/Madam,
+
+I would like to bring to your kind notice that in the ${dep} department, ${desc}.
+
+We kindly request you to take necessary action at the earliest.
+
+Thank you.
+
+Yours sincerely,
+HOD
+${dep} Department
+`;
+
+localStorage.setItem("letter", letter);
+window.location.href = "letter.html";
+}
+
+load();
+
+</script>
+
+</body>
+</html>

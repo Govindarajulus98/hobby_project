@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Submit Request</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI', sans-serif;
+}
+
+/* BACKGROUND */
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#667eea,#764ba2);
+color:white;
+}
+
+/* CARD */
+.box{
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(15px);
+padding:30px;
+border-radius:15px;
+width:350px;
+box-shadow:0 10px 30px rgba(0,0,0,0.3);
+}
+
+/* TITLE */
+h2{
+text-align:center;
+margin-bottom:20px;
+}
+
+/* INPUTS */
+input, textarea{
+width:100%;
+padding:12px;
+margin:10px 0;
+border:none;
+border-radius:8px;
+outline:none;
+}
+
+/* BUTTON */
+button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:8px;
+background:linear-gradient(to right,#00c6ff,#0072ff);
+color:white;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* SUCCESS MESSAGE */
+.success{
+text-align:center;
+margin-top:10px;
+display:none;
+color:#00ffcc;
+}
+
+/* ERROR */
+.error{
+text-align:center;
+margin-top:10px;
+display:none;
+color:#ff6b6b;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Submit Request</h2>
+
+<form onsubmit="send(event)">
+
+<input id="dept" placeholder="Department" required>
+<input id="type" placeholder="Request Type" required>
+<textarea id="desc" placeholder="Description" required></textarea>
+
+<button type="submit">Submit</button>
+
+</form>
+
+<div class="success" id="successMsg">✅ Request Sent Successfully</div>
+<div class="error" id="errorMsg">❌ Failed to send request</div>
+
+</div>
+
+<script>
+
+async function send(e){
+e.preventDefault();
+
+const data = {
+department: document.getElementById("dept").value,
+requestType: document.getElementById("type").value,
+description: document.getElementById("desc").value
+};
+
+try{
+
+const res = await fetch("/api/submit",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body: JSON.stringify(data)
+});
+
+if(res.ok){
+document.getElementById("successMsg").style.display="block";
+document.getElementById("errorMsg").style.display="none";
+
+// clear form
+document.getElementById("dept").value="";
+document.getElementById("type").value="";
+document.getElementById("desc").value="";
+}
+else{
+throw new Error("Failed");
+}
+
+}catch(err){
+document.getElementById("errorMsg").style.display="block";
+document.getElementById("successMsg").style.display="none";
+console.log(err);
+}
+
+}
+
+</script>
+
+</body>
+</html>
